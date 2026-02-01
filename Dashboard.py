@@ -1,116 +1,98 @@
 import os
-import subprocess
 
 def mostrar_codigo(ruta_script):
     # Asegúrate de que la ruta al script es absoluta
     ruta_script_absoluta = os.path.abspath(ruta_script)
     try:
         with open(ruta_script_absoluta, 'r') as archivo:
-            codigo = archivo.read()
             print(f"\n--- Código de {ruta_script} ---\n")
-            print(codigo)
-            return codigo
+            print(archivo.read())
+            print(f"\n--- Fin del código de {ruta_script} ---\n")
     except FileNotFoundError:
         print("El archivo no se encontró.")
-        return None
     except Exception as e:
         print(f"Ocurrió un error al leer el archivo: {e}")
-        return None
-
-def ejecutar_codigo(ruta_script):
-    try:
-        if os.name == 'nt':  # Windows
-            subprocess.Popen(['cmd', '/k', 'python', ruta_script])
-        else:  # Unix-based systems
-            subprocess.Popen(['xterm', '-hold', '-e', 'python3', ruta_script])
-    except Exception as e:
-        print(f"Ocurrió un error al ejecutar el código: {e}")
 
 def mostrar_menu():
     # Define la ruta base donde se encuentra el dashboard.py
     ruta_base = os.path.dirname(__file__)
 
-    unidades = {
-        '1': 'Unidad 1',
-        '2': 'Unidad 2'
-    }
+    opciones = {}
 
     while True:
-        print("\nMenu Principal - Dashboard")
-        # Imprime las opciones del menú principal
-        for key in unidades:
-            print(f"{key} - {unidades[key]}")
+        print("\n==========================================")
+        print("      UNIVERSIDAD ESTATAL AMAZÓNICA")
+        print("     DASHBOARD DE TAREAS - JAIRO SAYAY")
+        print("==========================================")
+
+        # Buscar las carpetas dentro del directorio (Unidad 1, Unidad 2, etc.)
+        carpetas = [d for d in os.listdir(ruta_base) if os.path.isdir(os.path.join(ruta_base, d)) and not d.startswith('.') and d != '__pycache__']
+        carpetas.sort()
+
+        if not carpetas:
+            print("\nNo se encontraron carpetas. Crea carpetas (ej. 'Unidad 1') para empezar.")
+        
+        # Mostrar menú principal
+        for i, carpeta in enumerate(carpetas):
+            print(f"{i + 1} - {carpeta}")
         print("0 - Salir")
 
-        eleccion_unidad = input("Elige una unidad o '0' para salir: ")
-        if eleccion_unidad == '0':
-            print("Saliendo del programa.")
+        eleccion = input("\nElige una opción: ")
+
+        if eleccion == '0':
+            print("Saliendo... ¡Hasta luego, Jairo!")
             break
-        elif eleccion_unidad in unidades:
-            mostrar_sub_menu(os.path.join(ruta_base, unidades[eleccion_unidad]))
-        else:
-            print("Opción no válida. Por favor, intenta de nuevo.")
-
-def mostrar_sub_menu(ruta_unidad):
-    sub_carpetas = [f.name for f in os.scandir(ruta_unidad) if f.is_dir()]
-
-    while True:
-        print("\nSubmenú - Selecciona una subcarpeta")
-        # Imprime las subcarpetas
-        for i, carpeta in enumerate(sub_carpetas, start=1):
-            print(f"{i} - {carpeta}")
-        print("0 - Regresar al menú principal")
-
-        eleccion_carpeta = input("Elige una subcarpeta o '0' para regresar: ")
-        if eleccion_carpeta == '0':
-            break
-        else:
-            try:
-                eleccion_carpeta = int(eleccion_carpeta) - 1
-                if 0 <= eleccion_carpeta < len(sub_carpetas):
-                    mostrar_scripts(os.path.join(ruta_unidad, sub_carpetas[eleccion_carpeta]))
+        
+        try:
+            indice = int(eleccion) - 1
+            if 0 <= indice < len(carpetas):
+                carpeta_seleccionada = carpetas[indice]
+                ruta_carpeta = os.path.join(ruta_base, carpeta_seleccionada)
+                
+                # Listar scripts Python dentro de la carpeta seleccionada
+                scripts = [f for f in os.listdir(ruta_carpeta) if f.endswith('.py')]
+                
+                if not scripts:
+                    print(f"\nNo hay scripts Python en {carpeta_seleccionada}.")
                 else:
-                    print("Opción no válida. Por favor, intenta de nuevo.")
-            except ValueError:
-                print("Opción no válida. Por favor, intenta de nuevo.")
+                    while True:
+                        print(f"\n--- Scripts en {carpeta_seleccionada} ---")
+                        for j, script in enumerate(scripts):
+                            print(f"{j + 1} - {script}")
+                        print("0 - Regresar")
+                        
+                        eleccion_script = input("\nElige un script para ver/ejecutar: ")
+                        
+                        if eleccion_script == '0':
+                            break
+                        
+                        try:
+                            idx_script = int(eleccion_script) - 1
+                            if 0 <= idx_script < len(scripts):
+                                nombre_script = scripts[idx_script]
+                                ruta_script = os.path.join(ruta_carpeta, nombre_script)
+                                
+                                print("\n¿Qué deseas hacer?")
+                                print("1 - Ver código")
+                                print("2 - Ejecutar código")
+                                accion = input("Selecciona (1 o 2): ")
 
-def mostrar_scripts(ruta_sub_carpeta):
-    scripts = [f.name for f in os.scandir(ruta_sub_carpeta) if f.is_file() and f.name.endswith('.py')]
+                                if accion == '1':
+                                    mostrar_codigo(ruta_script)
+                                    input("\nPresiona Enter para continuar...")
+                                elif accion == '2':
+                                    print(f"\n--- Ejecutando {nombre_script} ---\n")
+                                    # Ejecutar el script
+                                    os.system(f"python \"{ruta_script}\"")
+                                    input("\nPresiona Enter para continuar...")
+                            else:
+                                print("Opción no válida.")
+                        except ValueError:
+                            print("Ingresa un número válido.")
+            else:
+                print("Opción no válida.")
+        except ValueError:
+            print("Ingresa un número válido.")
 
-    while True:
-        print("\nScripts - Selecciona un script para ver y ejecutar")
-        # Imprime los scripts
-        for i, script in enumerate(scripts, start=1):
-            print(f"{i} - {script}")
-        print("0 - Regresar al submenú anterior")
-        print("9 - Regresar al menú principal")
-
-        eleccion_script = input("Elige un script, '0' para regresar o '9' para ir al menú principal: ")
-        if eleccion_script == '0':
-            break
-        elif eleccion_script == '9':
-            return  # Regresar al menú principal
-        else:
-            try:
-                eleccion_script = int(eleccion_script) - 1
-                if 0 <= eleccion_script < len(scripts):
-                    ruta_script = os.path.join(ruta_sub_carpeta, scripts[eleccion_script])
-                    codigo = mostrar_codigo(ruta_script)
-                    if codigo:
-                        ejecutar = input("¿Desea ejecutar el script? (1: Sí, 0: No): ")
-                        if ejecutar == '1':
-                            ejecutar_codigo(ruta_script)
-                        elif ejecutar == '0':
-                            print("No se ejecutó el script.")
-                        else:
-                            print("Opción no válida. Regresando al menú de scripts.")
-                        input("\nPresiona Enter para volver al menú de scripts.")
-                else:
-                    print("Opción no válida. Por favor, intenta de nuevo.")
-            except ValueError:
-                print("Opción no válida. Por favor, intenta de nuevo.")
-
-# Ejecutar el dashboard
 if __name__ == "__main__":
     mostrar_menu()
-
